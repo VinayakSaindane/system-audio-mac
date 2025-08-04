@@ -15,6 +15,7 @@ categories = ["multimedia::audio"]
 
 [dependencies]
 anyhow = "1.0.79"
+hound = "3.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 screencapturekit = "0.2.8"
@@ -40,3 +41,9 @@ name = "capture"
 
 [[example]]
 name = "error"
+
+[[example]]
+name = "capture_wav"
+
+[[example]]
+name = "device_selector"

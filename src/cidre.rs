@@ -85,29 +85,35 @@ impl RUHear {
                 display,
                 &cidre::ns::Array::new(),
             );
-            let q = dispatch::Queue::serial_with_ar_pool();
-            let mut cfg = sc::StreamCfg::new();
-            cfg.set_width(2);
-            cfg.set_height(2);
-            unsafe {
-                cfg.set_captures_audio(true);
-                cfg.set_excludes_current_process_audio(false);
-            }
-            let handler = OutputHandler::with(OutputHandlerInner {
-                callback: callback.clone(),
-            });
-            let stream = sc::Stream::new(&filter, &cfg);
-            stream
-                .add_stream_output(handler.as_ref(), sc::OutputType::Audio, Some(&q))
-                .unwrap();
-            Self {
-                callback,
-                stream: Some(stream),
-                _handler: Some(handler),
-            }
+            Self::new_with_filter(callback, filter).unwrap_or_else(|_| {
+                panic!("Unable to create RUHear with filter!")
+            })
         } else {
             panic!("Unable to find displays!")
         }
+    }
+
+    pub fn new_with_filter(callback: Arc<Mutex<dyn FnMut(RUBuffers) + Send>>, filter: Retained<sc::ContentFilter>) -> Result<Self, anyhow::Error> {
+        let q = dispatch::Queue::serial_with_ar_pool();
+        let mut cfg = sc::StreamCfg::new();
+        cfg.set_width(2);
+        cfg.set_height(2);
+        unsafe {
+            cfg.set_captures_audio(true);
+            cfg.set_excludes_current_process_audio(false);
+        }
+        let handler = OutputHandler::with(OutputHandlerInner {
+            callback: callback.clone(),
+        });
+        let stream = sc::Stream::new(&filter, &cfg);
+        stream
+            .add_stream_output(handler.as_ref(), sc::OutputType::Audio, Some(&q))
+            .unwrap();
+        Ok(Self {
+            callback,
+            stream: Some(stream),
+            _handler: Some(handler),
+        })
     }
 
     pub fn start(&mut self) -> Result<(), anyhow::Error> {
